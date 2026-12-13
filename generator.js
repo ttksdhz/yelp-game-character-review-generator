@@ -28,6 +28,10 @@ const DUNGEONS = ['12 dungeons', '40 dungeons', 'three whole dungeons', 'every d
 const GOLD = ['3', '17', '50', '200', 'a single'];
 const POTIONS = ['47', '99', '23', 'a full 60'];
 
+// Small counts read as words ("ten times"), larger ones stay digits.
+const WORDS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const wordOrNum = (n) => (n >= 2 && n <= 12 ? WORDS[n - 2] : String(n));
+
 const VOICES = [
   {
     name: 'Weary NPC Companion',
@@ -82,8 +86,8 @@ function fill(template) {
     .replaceAll('{G}', pick(GOLD))
     .replaceAll('{H}', String(num(80, 900)))
     .replaceAll('{P}', pick(POTIONS))
-    .replaceAll('{N}', String(num(2, 47)))
-    .replaceAll('{M}', String(num(2, 19)));
+    .replaceAll('{N}', wordOrNum(num(2, 47)))
+    .replaceAll('{M}', wordOrNum(num(2, 19)));
 }
 
 function makeReview() {

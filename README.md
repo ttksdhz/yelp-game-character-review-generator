@@ -14,6 +14,11 @@ node generator.js 42 5       # five reviews for seed 42
 
 No dependencies, no network. Works with any modern Node.js.
 
+## Entrypoint
+
+`node main.ts` prints the submitted one-line review from `submission.txt`
+(the exact line entered for the bounty), and nothing else.
+
 ## What it varies
 
 - **Voice** (4): a weary NPC companion, a boss who keeps killing you, a loyal
