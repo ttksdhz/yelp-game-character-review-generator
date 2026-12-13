@@ -1,112 +1,132 @@
-#!/usr/bin/env node
-// One-line Yelp-style reviews, written AS your game character, reviewing how you play.
-// Usage: node generator.js [seed] [count]
-//   seed  - optional integer for reproducible output (default: random)
-//   count - how many reviews to print (default 1, max 20)
-// Each output is one witty line (max 199 chars) plus a 1-5 star rating.
-// All text below is original, written for this generator.
-'use strict';
+// One-line Yelp-style reviews, written as a game character reviewing how the player plays.
+// No dependencies, no network. Usage: node generator.js [seed] [count]
+// seed: optional integer for reproducible output (default: random).
+// count: optional number of reviews to print (default 1, max 20).
+// Every review line is at most 199 characters.
 
-function mulberry32(a) {
+function mulberry32(seed) {
+  let a = seed >>> 0;
   return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-const seedArg = Number(process.argv[2]);
-const seed = Number.isFinite(seedArg) && seedArg !== 0 ? seedArg : (Date.now() % 2147483647);
-const count = Math.max(1, Math.min(20, Number(process.argv[3]) || 1));
-const rnd = mulberry32(seed);
-const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-const num = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const WORDS = {
+  2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+  7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
+};
 
-const BOSSES = ['the Rat King', 'Baron von Lag', 'the tutorial boss', 'Greg the Unkillable', 'a level-2 slime', 'the final boss', 'a very angry goose'];
-const DUNGEONS = ['12 dungeons', '40 dungeons', 'three whole dungeons', 'every dungeon so far', 'nine dungeons and a sewer'];
-const GOLD = ['3', '17', '50', '200', 'a single'];
-const POTIONS = ['47', '99', '23', 'a full 60'];
+// Numbers 2-12 are spelled out as words; larger numbers stay digits.
+function spell(n) {
+  return WORDS[n] !== undefined ? WORDS[n] : String(n);
+}
 
-// Small counts read as words ("ten times"), larger ones stay digits.
-const WORDS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const wordOrNum = (n) => (n >= 2 && n <= 12 ? WORDS[n - 2] : String(n));
+function makeRandom(seedArg) {
+  if (seedArg !== undefined && seedArg !== "" && Number.isInteger(Number(seedArg))) {
+    return mulberry32(Number(seedArg));
+  }
+  return mulberry32(Math.floor(Math.random() * 4294967296));
+}
 
+const rand = makeRandom(process.argv[2]);
+const countArg = Number(process.argv[3]);
+const count = Number.isInteger(countArg) ? Math.min(Math.max(countArg, 1), 20) : 1;
+
+function pick(list) {
+  return list[Math.floor(rand() * list.length)];
+}
+
+function intBetween(min, max) {
+  return min + Math.floor(rand() * (max - min + 1));
+}
+
+const BOSSES = ["Gorm the Unforgiving", "the Hollow King", "Mirella the Ash Witch", "the Crystal Golem", "Baron Vex"];
+const PLACES = ["the starting village", "the Sunken Chapel", "the Ashen Mines", "the Whispering Woods", "the Frozen Keep"];
+
+// Each template is a function returning one review line.
+// Star ratings are derived from the joke when the text says so:
+// "Five stars for entertainment" is always 5, "Two stars, and only because" is always 2;
+// otherwise a rating is drawn from the voice's usual range.
 const VOICES = [
   {
-    name: 'Weary NPC Companion',
-    stars: [1, 2, 2, 3],
-    templates: [
-      'Followed this hero through {D}. He loots every barrel, skips the tutorial, and still asks me where the exit is.',
-      'He hoards {P} potions and has never drunk one. I watched him die to {B} while carrying a full inventory of healing.',
-      'He sprints past every cutscene, then asks me what the plot is. I am a companion, not a recap service.',
-      'He sells every quest reward for {G} gold, then complains the next boss is too hard. I carry his spare swords. All six.',
-      'He talks to every villager twice, buys nothing, and leaves. I have stood in this square for {N} hours waiting for him to move on.'
-    ]
-  },
-  {
-    name: 'Boss Who Keeps Killing You',
-    stars: [1, 2, 5],
-    templates: [
-      'He has died to me {N} times and still charges in screaming, naked, with a wooden sword. Zero survival instinct. Five stars for entertainment.',
-      'He skips my entire boss intro, walks straight into my lava trap, and blames the controller. I barely have to try anymore.',
-      'He spent {N} minutes looting barrels outside my lair, then fought me with an empty stamina bar. I almost felt bad. Almost.',
-      'He brings {P} potions to our fight and uses none of them. I have killed him {M} times and he keeps coming back for more.',
-      'He pauses mid-fight to read item descriptions. I wait politely. Then I eat him. Again.'
-    ]
-  },
-  {
-    name: 'Loyal Horse / Mount',
+    name: "Weary NPC Companion",
     stars: [1, 2, 3],
     templates: [
-      'As his horse, I have been ridden into {N} walls, {M} cliffs, and one very confused merchant. He has never once said sorry.',
-      'He gallops everywhere, even to the shop next door, then wonders why I am tired. I am a horse, not a taxi with infinite stamina.',
-      'He parks me on a cliff edge mid-cutscene and forgets I exist. I have seen things. Mostly the ground, from very high up.',
-      'He feeds me {N} apples, then immediately rides me off a waterfall. Ten out of ten for enthusiasm, zero for directions.',
-      'He whistles for me from three villages away and expects me to teleport. I walk. Slowly. Out of spite.'
-    ]
+      () => `He looted ${spell(intBetween(3, 12))} barrels in my village and left every lid open. Two stars, and only because he said please once.`,
+      () => `He skipped every tutorial and cutscene, then asked me how to open the map for ${spell(intBetween(2, 6))} hours. I am tired.`,
+      () => `He paused mid-fight to read a sword description for ${spell(intBetween(2, 9))} minutes while I held the door alone.`,
+      () => `He carries ${spell(intBetween(5, 12))} healing potions and has never drunk a single one. I watched him die holding a full bag.`,
+      () => `He sold the amulet I gave him for ${intBetween(15, 90)} gold, then bought it back for ${intBetween(100, 240)} gold. I watched the whole thing.`,
+    ],
   },
   {
-    name: 'Shopkeeper',
-    stars: [2, 2, 3, 4],
+    name: "Boss Who Keeps Killing You",
+    stars: [1, 2, 5],
     templates: [
-      'He sells me every rusty sword he finds, buys it back an hour later for double, and calls it investing. I love him. My shop does not.',
-      'He haggles over {G} gold for ten minutes, then spends {H} gold on a hat for his horse. Priorities: unmatched.',
-      'He loots my own barrels while I am standing right here. In my shop. Then asks for a discount. Two stars, and only because he pays in cash.',
-      'He has bought {P} health potions from me and used exactly zero. At this point I am his savings account with extra steps.',
-      'He asks if I have anything stronger, buys the cheapest dagger, and dies to {B} within the hour. Every single day.'
-    ]
-  }
+      (ctx) => `He has died to me ${spell(ctx.deaths)} times and still charges in screaming, naked, with a wooden sword. Zero survival instinct. Five stars for entertainment.`,
+      (ctx) => `He has died to ${pick(BOSSES)} ${spell(ctx.deaths)} times and blames the lag every single time. There is no lag in this dungeon.`,
+      () => `He arrived at my arena with ${spell(intBetween(3, 10))} health potions, used none of them, and thanked me for the lesson.`,
+      () => `He spent ${spell(intBetween(2, 12))} minutes buffing outside my door, then tripped on the very first trap. Five stars for entertainment.`,
+      () => `He brought a wooden sword to a dragon fight in ${pick(PLACES)} and called it a strategy. I almost felt bad. Almost.`,
+    ],
+  },
+  {
+    name: "Loyal Horse / Mount",
+    stars: [1, 2, 3],
+    templates: [
+      () => `He parked me on a cliff edge for ${spell(intBetween(2, 8))} hours and went looting. I have seen the void. It is windy.`,
+      () => `He rides me into ${pick(PLACES)}, jumps off mid-gallop, and leaves me staring at a wall for ${spell(intBetween(2, 7))} hours.`,
+      () => `He fed me ${spell(intBetween(2, 12))} apples, then sprinted me up a mountain with no stamina left. My legs filed a complaint.`,
+      () => `He whistles for me from ${intBetween(20, 300)} metres away, across a river, in the rain. I still come. I do not know why.`,
+      () => `He named me Thunder, then walks everywhere and only rides me downhill. Two stars, and only because the apples were good.`,
+    ],
+  },
+  {
+    name: "Shopkeeper",
+    stars: [2, 3, 4],
+    templates: [
+      () => `He haggled over ${spell(intBetween(2, 9))} pennies for an hour, then paid full price for a cursed sword. A baffling customer.`,
+      () => `He sold me his quest reward for ${intBetween(10, 80)} gold and bought it back an hour later for ${intBetween(90, 200)} gold. Please come again.`,
+      () => `He hoards ${spell(intBetween(6, 12))} potions, buys ${spell(intBetween(2, 5))} more every visit, and has never used one in a fight.`,
+      () => `He looted ${spell(intBetween(4, 12))} barrels, sold me the junk, and asked if I wanted the barrel too. The barrel is not for sale.`,
+      () => `He skipped the tutorial, bought the most expensive armour, and died to the first slime outside. Two stars, and only because he tips.`,
+      () => `He tried to pay for a health potion with ${spell(intBetween(2, 9))} rusty nails and a poem. I accepted the nails. The poem was worse.`,
+    ],
+  },
 ];
 
-function fill(template) {
-  return template
-    .replaceAll('{D}', pick(DUNGEONS))
-    .replaceAll('{B}', pick(BOSSES))
-    .replaceAll('{G}', pick(GOLD))
-    .replaceAll('{H}', String(num(80, 900)))
-    .replaceAll('{P}', pick(POTIONS))
-    .replaceAll('{N}', wordOrNum(num(2, 47)))
-    .replaceAll('{M}', wordOrNum(num(2, 19)));
+function starCountFor(text, voice) {
+  if (text.includes("Five stars for entertainment")) return 5;
+  if (text.includes("Two stars, and only because")) return 2;
+  return pick(voice.stars);
 }
 
 function makeReview() {
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 200; attempt++) {
     const voice = pick(VOICES);
-    const line = fill(pick(voice.templates));
-    if (line.length <= 199) {
-      let stars = pick(voice.stars);
-      if (line.includes('Five stars for entertainment')) stars = 5;
-      if (line.includes('Two stars, and only because')) stars = 2;
-      return { line, stars, voice: voice.name };
-    }
+    const template = pick(voice.templates);
+    const ctx = { deaths: intBetween(2, 12) };
+    const line = template(ctx);
+    if (line.length > 199) continue;
+    const stars = starCountFor(line, voice);
+    return { line, stars, voice: voice.name };
   }
-  throw new Error('Could not generate a line under 199 chars');
+  // Fallback: a short line that always fits.
+  const line = "He skipped the tutorial, died to the first slime, and blamed the controller.";
+  return { line, stars: 2, voice: "Weary NPC Companion" };
+}
+
+function starBar(n) {
+  return "★".repeat(n) + "☆".repeat(5 - n);
 }
 
 for (let i = 0; i < count; i++) {
-  const r = makeReview();
-  console.log(`"${r.line}"`);
-  console.log(`Stars: ${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)} (${r.stars}/5) — reviewed by the ${r.voice} (${r.line.length} chars)`);
-  if (i < count - 1) console.log('');
+  const review = makeReview();
+  console.log(`"${review.line}"`);
+  console.log(`Stars: ${starBar(review.stars)} (${review.stars}/5) — reviewed by the ${review.voice} (${review.line.length} chars)`);
+  if (i < count - 1) console.log("");
 }
