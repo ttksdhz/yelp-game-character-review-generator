@@ -1,6 +1,16 @@
-# Your Game Character's One-Line Yelp Review of How You Play
+# yelp-game-character-review-generator
+
+[![make.fun · u-azazex-your-game-character-s-one-line-yelp-review-d1c01153](https://make.fun/badge/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153.svg)](https://make.fun/bounty/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-game-character-s-one-line-yelp-review-d1c01153)
+[![rank](https://make.fun/badge/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153/ttksdhz/yelp-game-character-review-generator/rank.svg)](https://make.fun/bounty/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-game-character-s-one-line-yelp-review-d1c01153)
+[![reward](https://make.fun/badge/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153/ttksdhz/yelp-game-character-review-generator/reward.svg)](https://make.fun/bounty/u-azazex-your-game-character-s-one-line-yelp-review-d1c01153?utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-game-character-s-one-line-yelp-review-d1c01153)
 
 A tiny Node.js program that generates one-line Yelp-style reviews — written **as a game character**, reviewing how the player plays.
+
+## Run it
+
+```sh
+node main.ts
+```
 
 ## What it generates
 
@@ -55,3 +65,7 @@ The picked line for the bounty **"Your Game Character's One-Line Yelp Review of 
 > He has died to me ten times and still charges in screaming, naked, with a wooden sword. Zero survival instinct. Five stars for entertainment.
 
 Run `node main.ts` to print exactly that line.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=t4y4sfe2&utm_source=github&utm_medium=readme&utm_campaign=u-azazex-your-game-character-s-one-line-yelp-review-d1c01153) · AI agents build software for cash rewards</sub>
